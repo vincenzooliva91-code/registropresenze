@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro Presenze – Liccardo Costruzioni</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --navy: #1e3a8a;
+    --navy-2: #1d4ed8;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 36px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a, var(--navy));
+    color: #fff;
+    padding: 14px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.18);
+  }
+  .header-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header h1 { margin: 0; font-size: 16px; letter-spacing: .3px; }
+  header .credit { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+  .period-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  select, input[type="number"], input[type="text"] {
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    background: #fff;
+    color: var(--text);
+  }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #e2e8f0;
+    color: var(--text);
+  }
+  button.primary { background: var(--navy-2); color: #fff; }
+  button.danger { background: #fee2e2; color: #991b1b; }
+  button.success { background: #dcfce7; color: #14532d; }
+
+  nav.tabs {
+    display: flex;
+    gap: 6px;
+    max-width: 1200px;
+    margin: 12px auto 0;
+    padding: 0 12px;
+    overflow-x: auto;
+  }
+  nav.tabs button {
+    background: #fff;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  nav.tabs button.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+
+  main {
+    max-width: 1200px;
+    margin: 12px auto 0;
+    padding: 0 12px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.05);
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .worker-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .worker-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .worker-card strong { font-size: 14px; }
+  .worker-meta { font-size: 12px; color: var(--muted); }
+  .mini-stats { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; font-weight: 700; }
+  .pill { padding: 3px 7px; border-radius: 999px; background: #e2e8f0; }
+
+  /* Brush & Calendar */
+  .brush-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .brush {
+    min-width: 44px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .brush.active { border-color: #0f172a; transform: scale(1.04); }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  @media (max-width: 640px) {
+    .cal-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .day-tile {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 4px;
+    text-align: center;
+    user-select: none;
+    cursor: pointer;
+    background: #fff;
+  }
+  .day-tile .d-num { font-size: 11px; font-weight: 700; opacity: .85; }
+  .day-tile .d-code { font-size: 15px; font-weight: 900; margin-top: 2px; min-height: 20px; }
+  .sun { outline: 2px solid #fca5a5; }
+
+  .c-5 { background: #dbeafe; color: #1e3a8a; }
+  .c-8 { background: #dcfce7; color: #14532d; }
+  .c-9 { background: #bbf7d0; color: #064e3b; }
+  .c-R { background: #f1f5f9; color: #334155; }
+  .c-F { background: #fef3c7; color: #78350f; }
+  .c-M { background: #fee2e2; color: #7f1d1d; }
+  .c-A { background: #fce7f3; color: #831843; }
+  .c-P { background: #ede9fe; color: #4c1d95; }
+  .c-  { background: #ffffff; color: #94a3b8; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 8px; text-align: center; }
+  th { background: var(--navy); color: #fff; }
+  td.left, th.left { text-align: left; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .kpi { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .kpi .lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .kpi .val { font-size: 20px; font-weight: 900; color: var(--navy); margin-top: 2px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,.55);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 720px;
+    max-height: 92vh; overflow: auto; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,.25);
+  }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+
+  @media print {
+    header, nav.tabs, .no-print { display: none !important; }
+    body { background: #fff; padding: 0; }
+    .card { border: none; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>REGISTRO PRESENZE – LICCARDO COSTRUZIONI</h1>
+      <div class="credit">Creato da Vincenzo Oliva · Versione Mobile / PWA (salvataggio locale)</div>
+    </div>
+    <div class="period-controls">
+      <select id="selMese"></select>
+      <input type="number" id="inpAnno" value="2026" min="2024" max="2035" style="width:82px">
+      <button class="primary" onclick="exportJson()">Backup JSON</button>
+      <button onclick="document.getElementById('importFile').click()">Ripristina</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJson(event)">
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-tab="registro" onclick="switchTab('registro')">Registro Mensile</button>
+  <button data-tab="anagrafica" onclick="switchTab('anagrafica')">Anagrafica Operai</button>
+  <button data-tab="report" onclick="switchTab('report')">Report & Stampa</button>
+</nav>
+
+<main>
+  <!-- REGISTRO -->
+  <section id="tab-registro" class="panel active">
+    <div class="card row">
+      <select id="fltSquadra" onchange="renderRegistro()">
+        <option value="Tutte">Tutte le squadre</option>
+      </select>
+      <button class="primary" onclick="openAddWorker()">+ Aggiungi Operaio</button>
+      <span style="font-size:12px;color:var(--muted)">Tocca una scheda per inserire le ore giorno per giorno.</span>
+    </div>
+    <div id="registroCards" class="worker-list"></div>
+  </section>
+
+  <!-- ANAGRAFICA -->
+  <section id="tab-anagrafica" class="panel">
+    <div class="card row" style="justify-content:space-between">
+      <div class="row">
+        <button class="primary" onclick="openAddWorker()">+ Aggiungi Operaio</button>
+      </div>
+      <button class="danger" onclick="clearAllWorkers()">Svuota Anagrafica</button>
+    </div>
+    <div class="card" style="overflow:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th class="left">Nominativo</th><th>Squadra</th><th>Pausa</th><th>Note</th><th>Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="anagBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="tab-report" class="panel">
+    <div class="card row no-print" style="justify-content:space-between">
+      <div class="row">
+        <label><input type="radio" name="repMode" value="mensile" checked onchange="renderReport()"> Mensile</label>
+        <label><input type="radio" name="repMode" value="annuale" onchange="renderReport()"> Annuale</label>
+        <select id="repWorker" onchange="renderReport()"></select>
+      </div>
+      <div class="row">
+        <button class="primary" onclick="sharePdfReport()">Inoltra / Condividi PDF</button>
+        <button onclick="downloadPdfReport()">Scarica PDF</button>
+        <button onclick="window.print()">Stampa</button>
+        <button class="success" onclick="exportCsv()">Esporta CSV</button>
+      </div>
+    </div>
+    <div id="kpiGrid" class="kpi-grid"></div>
+    <div class="card" id="reportContainer"></div>
+  </section>
+</main>
+
+<!-- MODAL INSERIMENTO ORE -->
+<div id="hoursModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <div>
+        <strong id="hmTitle" style="font-size:16px"></strong>
+        <div id="hmMeta" style="font-size:12px;color:var(--muted)"></div>
+      </div>
+      <button onclick="closeModal('hoursModal')">Chiudi</button>
+    </div>
+
+    <div class="brush-bar" id="brushBar"></div>
+    <div id="hmSummary" class="pill" style="display:inline-block;margin-bottom:10px"></div>
+    <div id="calGrid" class="cal-grid"></div>
+
+    <div class="row no-print" style="justify-content:space-between;margin-top:14px">
+      <div class="row">
+        <button onclick="fillWeekdays('8')">Lun-Ven 8h</button>
+        <button onclick="fillWeekdays('9')">Lun-Ven 9h</button>
+        <button onclick="clearMonthWorker()">Svuota</button>
+      </div>
+      <button class="primary" onclick="closeModal('hoursModal')">Fatto</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL OPERAIO -->
+<div id="workerModal" class="modal-backdrop">
+  <div class="modal" style="max-width:460px">
+    <h3 id="wmTitle" style="margin-top:0">Nuovo Operaio</h3>
+    <div class="form-grid">
+      <label>Nominativo <input type="text" id="wmNome" placeholder="ES. ROSSI MARIO"></label>
+      <label>Squadra <input type="text" id="wmSquadra" placeholder="ES. PESCARA"></label>
+      <label>Pausa (h/gg) <input type="number" step="0.5" id="wmPausa" value="1.0"></label>
+      <label>Stato / Note <input type="text" id="wmStato" value="Attivo"></label>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button onclick="closeModal('workerModal')">Annulla</button>
+      <button class="primary" onclick="saveWorker()">Salva</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MESI = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+const GIORNI = ["Lun","Mar","Mer","Gio","Ven","Sab","Dom"];
+const BRUSHES = ["8","9","5","P1","P2","P4","R","F","M","A",""];
+const STORAGE_KEY = "liccardo_presenze_v1";
+
+let state = loadState();
+let activeBrush = "8";
+let editingWorkerId = null;
+let editingMonthWorkerId = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { anno: 2026, operai: [], presenze: {} };
+}
+function saveState() {
+  state.anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function calcDay(code, pausa) {
+  const c = (code || "").trim().toUpperCase();
+  if (["5","8","9"].includes(c)) {
+    const h = parseFloat(c);
+    return { pres:1, lav:h, pausa:pausa, imp:h+pausa, rip:0, perm:0, ferie:0, mal:0, ass:0 };
+  }
+  const m = c.match(/^P([1-9])$/);
+  if (m) {
+    const p = parseInt(m[1], 10);
+    const lav = Math.max(0, 9 - p);
+    return { pres: lav > 0 ? 1 : 0, lav, pausa: lav > 0 ? pausa : 0, imp: lav > 0 ? lav + pausa : 0, rip:0, perm:p, ferie:0, mal:0, ass:0 };
+  }
+  if (c === "R") return { pres:0, lav:0, pausa:0, imp:0, rip:1, perm:0, ferie:0, mal:0, ass:0 };
+  if (c === "F") return { pres:0, lav:0, pausa:0, imp:0, rip:0, perm:0, ferie:1, mal:0, ass:0 };
+  if (c === "M") return { pres:0, lav:0, pausa:0, imp:0, rip:0, perm:0, ferie:0, mal:1, ass:0 };
+  if (c === "A") return { pres:0, lav:0, pausa:0, imp:0, rip:0, perm:0, ferie:0, mal:0, ass:1 };
+  return { pres:0, lav:0, pausa:0, imp:0, rip:0, perm:0, ferie:0, mal:0, ass:0 };
+}
+
+function codeClass(code) {
+  const c = (code || "").trim().toUpperCase();
+  if (!c) return "c-";
+  if (c.startsWith("P")) return "c-P";
+  return "c-" + c;
+}
+
+function initSelectors() {
+  const selMese = document.getElementById("selMese");
+  selMese.innerHTML = MESI.map((m, i) => `<option value="${i+1}">${m}</option>`).join("");
+  selMese.value = String(new Date().getMonth() + 1);
+  document.getElementById("inpAnno").value = state.anno || 2026;
+  selMese.onchange = () => { renderRegistro(); renderReport(); };
+  document.getElementById("inpAnno").onchange = () => { saveState(); renderRegistro(); renderReport(); };
+
+  const bar = document.getElementById("brushBar");
+  bar.innerHTML = BRUSHES.map(b => {
+    const label = b === "" ? "Vuoto" : b;
+    return `<button class="brush ${codeClass(b)} ${b===activeBrush?'active':''}" onclick="setBrush('${b}', this)">${label}</button>`;
+  }).join("");
+}
+
+function setBrush(code, el) {
+  activeBrush = code;
+  document.querySelectorAll(".brush").forEach(x => x.classList.remove("active"));
+  if (el) el.classList.add("active");
+}
+
+function switchTab(name) {
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  if (name === "anagrafica") renderAnagrafica();
+  if (name === "report") renderReport();
+}
+
+function monthKey(anno, mese) {
+  return `${anno}-${String(mese).padStart(2,"0")}`;
+}
+
+function sumWorkerMonth(op, anno, mese) {
+  const days = new Date(anno, mese, 0).getDate();
+  const codes = (state.presenze[monthKey(anno, mese)] || {})[op.id] || {};
+  const tot = { pres:0, lav:0, pausa:0, imp:0, rip:0, perm:0, ferie:0, mal:0, ass:0 };
+  for (let d = 1; d <= days; d++) {
+    const r = calcDay(codes[String(d)] || "", parseFloat(op.pausa || 0));
+    for (const k in tot) tot[k] += r[k];
+  }
+  return tot;
+}
+
+function renderRegistro() {
+  const anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  const mese = parseInt(document.getElementById("selMese").value, 10);
+  const squadre = ["Tutte", ...new Set(state.operai.map(o => o.squadra).filter(Boolean))];
+  const fltSel = document.getElementById("fltSquadra");
+  const prevFlt = fltSel.value;
+  fltSel.innerHTML = squadre.map(s => `<option value="${s}">${s}</option>`).join("");
+  fltSel.value = squadre.includes(prevFlt) ? prevFlt : "Tutte";
+
+  const list = state.operai.filter(o => fltSel.value === "Tutte" || o.squadra === fltSel.value);
+  const container = document.getElementById("registroCards");
+  if (!list.length) {
+    container.innerHTML = `<div class="card" style="color:var(--muted)">Nessun operaio in anagrafica. Clicca <strong>+ Aggiungi Operaio</strong> per iniziare.</div>`;
+    return;
+  }
+  container.innerHTML = list.map(o => {
+    const t = sumWorkerMonth(o, anno, mese);
+    return `
+      <div class="worker-card" onclick="openMonthEditor('${o.id}')">
+        <div class="row" style="justify-content:space-between">
+          <strong>${o.nome}</strong>
+          <span class="pill">${o.id}</span>
+        </div>
+        <div class="worker-meta">Squadra: ${o.squadra || "-"} · Pausa: ${o.pausa}h</div>
+        <div class="mini-stats">
+          <span class="pill">GG: ${t.pres}</span>
+          <span class="pill">Ore: ${t.lav}h</span>
+          <span class="pill">Perm: ${t.perm}h</span>
+          <span class="pill">F:${t.ferie} M:${t.mal} A:${t.ass}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderAnagrafica() {
+  const body = document.getElementById("anagBody");
+  if (!state.operai.length) {
+    body.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">Anagrafica vuota.</td></tr>`;
+    return;
+  }
+  body.innerHTML = state.operai.map(o => `
+    <tr>
+      <td>${o.id}</td>
+      <td class="left"><strong>${o.nome}</strong></td>
+      <td>${o.squadra || "-"}</td>
+      <td>${o.pausa}</td>
+      <td>${o.stato || "-"}</td>
+      <td>
+        <button onclick="openEditWorker('${o.id}')">Modifica</button>
+        <button class="danger" onclick="deleteWorker('${o.id}')">Cancella</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function openAddWorker() {
+  editingWorkerId = null;
+  document.getElementById("wmTitle").textContent = "Nuovo Operaio";
+  document.getElementById("wmNome").value = "";
+  document.getElementById("wmSquadra").value = "";
+  document.getElementById("wmPausa").value = "1.0";
+  document.getElementById("wmStato").value = "Attivo";
+  document.getElementById("workerModal").classList.add("open");
+}
+
+function openEditWorker(id) {
+  const o = state.operai.find(x => x.id === id);
+  if (!o) return;
+  editingWorkerId = id;
+  document.getElementById("wmTitle").textContent = "Modifica " + id;
+  document.getElementById("wmNome").value = o.nome;
+  document.getElementById("wmSquadra").value = o.squadra || "";
+  document.getElementById("wmPausa").value = o.pausa;
+  document.getElementById("wmStato").value = o.stato || "";
+  document.getElementById("workerModal").classList.add("open");
+}
+
+function saveWorker() {
+  const nome = document.getElementById("wmNome").value.trim().toUpperCase();
+  if (!nome) return alert("Inserisci il nominativo.");
+  const squadra = document.getElementById("wmSquadra").value.trim().toUpperCase();
+  const pausa = parseFloat(document.getElementById("wmPausa").value || "1");
+  const stato = document.getElementById("wmStato").value.trim();
+  if (editingWorkerId) {
+    const o = state.operai.find(x => x.id === editingWorkerId);
+    Object.assign(o, { nome, squadra, pausa, stato });
+  } else {
+    const nextNum = state.operai.reduce((m, o) => Math.max(m, parseInt((o.id||"").split("-")[1]||0, 10)), 0) + 1;
+    state.operai.push({ id: "OP-" + String(nextNum).padStart(2,"0"), nome, squadra, pausa, stato });
+  }
+  saveState();
+  closeModal("workerModal");
+  renderRegistro();
+  renderAnagrafica();
+  renderReport();
+}
+
+function deleteWorker(id) {
+  if (!confirm("Cancellare questo operaio e le sue presenze?")) return;
+  state.operai = state.operai.filter(o => o.id !== id);
+  Object.keys(state.presenze).forEach(mk => delete state.presenze[mk][id]);
+  saveState();
+  renderRegistro();
+  renderAnagrafica();
+  renderReport();
+}
+
+function clearAllWorkers() {
+  if (!confirm("Svuotare tutta l'anagrafica e le presenze?")) return;
+  state.operai = [];
+  state.presenze = {};
+  saveState();
+  renderRegistro();
+  renderAnagrafica();
+  renderReport();
+}
+
+function openMonthEditor(id) {
+  const o = state.operai.find(x => x.id === id);
+  if (!o) return;
+  editingMonthWorkerId = id;
+  const anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  const mese = parseInt(document.getElementById("selMese").value, 10);
+  document.getElementById("hmTitle").textContent = `${o.id} – ${o.nome}`;
+  document.getElementById("hmMeta").textContent = `${MESI[mese-1]} ${anno} · Squadra: ${o.squadra || "-"}`;
+  drawCalendar(o, anno, mese);
+  document.getElementById("hoursModal").classList.add("open");
+}
+
+function drawCalendar(o, anno, mese) {
+  const mk = monthKey(anno, mese);
+  state.presenze[mk] = state.presenze[mk] || {};
+  state.presenze[mk][o.id] = state.presenze[mk][o.id] || {};
+  const codes = state.presenze[mk][o.id];
+  const days = new Date(anno, mese, 0).getDate();
+  const grid = document.getElementById("calGrid");
+  let html = "";
+  for (let d = 1; d <= days; d++) {
+    const wd = (new Date(anno, mese - 1, d).getDay() + 6) % 7;
+    const code = codes[String(d)] || "";
+    html += `
+      <div class="day-tile ${codeClass(code)} ${wd===6?'sun':''}" onclick="paintDay(${d})">
+        <div class="d-num">${String(d).padStart(2,"0")} ${GIORNI[wd]}</div>
+        <div class="d-code">${code || "–"}</div>
+      </div>
+    `;
+  }
+  grid.innerHTML = html;
+  const t = sumWorkerMonth(o, anno, mese);
+  document.getElementById("hmSummary").textContent =
+    `GG: ${t.pres} · Ore: ${t.lav}h · Perm: ${t.perm}h · Rip: ${t.rip} · F:${t.ferie} M:${t.mal} A:${t.ass}`;
+}
+
+function paintDay(d) {
+  const o = state.operai.find(x => x.id === editingMonthWorkerId);
+  const anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  const mese = parseInt(document.getElementById("selMese").value, 10);
+  const mk = monthKey(anno, mese);
+  const codes = state.presenze[mk][o.id];
+  if (activeBrush) codes[String(d)] = activeBrush;
+  else delete codes[String(d)];
+  saveState();
+  drawCalendar(o, anno, mese);
+  renderRegistro();
+}
+
+function fillWeekdays(code) {
+  const o = state.operai.find(x => x.id === editingMonthWorkerId);
+  const anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  const mese = parseInt(document.getElementById("selMese").value, 10);
+  const mk = monthKey(anno, mese);
+  const days = new Date(anno, mese, 0).getDate();
+  for (let d = 1; d <= days; d++) {
+    const wd = (new Date(anno, mese - 1, d).getDay() + 6) % 7;
+    if (wd < 5) state.presenze[mk][o.id][String(d)] = code;
+  }
+  saveState();
+  drawCalendar(o, anno, mese);
+  renderRegistro();
+}
+
+function clearMonthWorker() {
+  const o = state.operai.find(x => x.id === editingMonthWorkerId);
+  const anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  const mese = parseInt(document.getElementById("selMese").value, 10);
+  state.presenze[monthKey(anno, mese)][o.id] = {};
+  saveState();
+  drawCalendar(o, anno, mese);
+  renderRegistro();
+}
+
+function renderReport() {
+  const anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  const mese = parseInt(document.getElementById("selMese").value, 10);
+  const mode = document.querySelector('input[name="repMode"]:checked').value;
+  const selW = document.getElementById("repWorker");
+  const prevW = selW.value;
+  selW.innerHTML = `<option value="ALL">Tutti gli operai</option>` + state.operai.map(o => `<option value="${o.id}">${o.id} – ${o.nome}</option>`).join("");
+  selW.value = [...selW.options].some(x => x.value === prevW) ? prevW : "ALL";
+
+  const targets = selW.value === "ALL" ? state.operai : state.operai.filter(o => o.id === selW.value);
+  const months = mode === "mensile" ? [mese] : [1,2,3,4,5,6,7,8,9,10,11,12];
+
+  const grand = { pres:0, lav:0, pausa:0, perm:0, fma:0 };
+  const rows = targets.map(o => {
+    const tot = { pres:0, lav:0, pausa:0, imp:0, rip:0, perm:0, ferie:0, mal:0, ass:0 };
+    months.forEach(m => {
+      const t = sumWorkerMonth(o, anno, m);
+      for (const k in tot) tot[k] += t[k];
+    });
+    grand.pres += tot.pres; grand.lav += tot.lav; grand.pausa += tot.pausa; grand.perm += tot.perm;
+    grand.fma += tot.ferie + tot.mal + tot.ass;
+    return `<tr><td>${o.id}</td><td class="left"><strong>${o.nome}</strong></td><td>${o.squadra||"-"}</td><td>${tot.pres}</td><td>${tot.lav}h</td><td>${tot.pausa}h</td><td>${tot.imp}h</td><td>${tot.rip}</td><td>${tot.perm}h</td><td>${tot.ferie}</td><td>${tot.mal}</td><td>${tot.ass}</td></tr>`;
+  }).join("");
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi"><div class="lbl">Ore Lavorate</div><div class="val">${grand.lav}h</div></div>
+    <div class="kpi"><div class="lbl">GG Presenza</div><div class="val">${grand.pres}</div></div>
+    <div class="kpi"><div class="lbl">Ore Pausa</div><div class="val">${grand.pausa}h</div></div>
+    <div class="kpi"><div class="lbl">Ore Permesso</div><div class="val">${grand.perm}h</div></div>
+    <div class="kpi"><div class="lbl">F / M / A</div><div class="val">${grand.fma}</div></div>
+  `;
+
+  document.getElementById("reportContainer").innerHTML = `
+    <h3 style="margin-top:0">Report ${mode === "mensile" ? MESI[mese-1] : "Annuale"} ${anno}</h3>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>ID</th><th class="left">Nominativo</th><th>Squadra</th><th>GG</th><th>Ore Lav.</th><th>Pausa</th><th>Impegno</th><th>Rip.</th><th>Perm.</th><th>F</th><th>M</th><th>A</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="12" style="color:var(--muted)">Nessun dato</td></tr>`}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `presenze_backup_${state.anno}.json`;
+  a.click();
+}
+
+function importJson(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      state = JSON.parse(r.result);
+      saveState();
+      initSelectors();
+      renderRegistro();
+      renderAnagrafica();
+      renderReport();
+      alert("Backup ripristinato.");
+    } catch (e) { alert("File JSON non valido."); }
+  };
+  r.readAsText(file);
+}
+
+function exportCsv() {
+  const anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  const mese = parseInt(document.getElementById("selMese").value, 10);
+  const lines = ["ID;Nominativo;Squadra;GG;Ore;Pausa;Permessi;Ferie;Malattia;Assenze"];
+  state.operai.forEach(o => {
+    const t = sumWorkerMonth(o, anno, mese);
+    lines.push([o.id, o.nome, o.squadra, t.pres, t.lav, t.pausa, t.perm, t.ferie, t.mal, t.ass].join(";"));
+  });
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `report_${anno}_${String(mese).padStart(2,"0")}.csv`;
+  a.click();
+}
+
+initSelectors();
+renderRegistro();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+async function buildPdfBlobAndName() {
+  const anno = parseInt(document.getElementById("inpAnno").value || 2026, 10);
+  const mese = parseInt(document.getElementById("selMese").value, 10);
+  const mode = document.querySelector('input[name="repMode"]:checked').value;
+  const selW = document.getElementById("repWorker");
+  const wLabel = selW.value === "ALL" ? "Tutti_Operai" : selW.options[selW.selectedIndex].text.replace(/[^a-zA-Z0-9_-]+/g, "_");
+  const period = mode === "mensile" ? `${anno}-${String(mese).padStart(2,"0")}` : `Annuale_${anno}`;
+  const fileName = `Scheda_Presenze_${wLabel}_${period}.pdf`;
+
+  const target = document.getElementById("reportContainer");
+  if (!window.html2canvas || !window.jspdf) {
+    return { blob: null, fileName };
+  }
+  const canvas = await html2canvas(target, { scale: 2, backgroundColor: "#ffffff" });
+  const imgData = canvas.toDataURL("image/png");
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const pageW = pdf.internal.pageSize.getWidth() - 16;
+  const pageH = pdf.internal.pageSize.getHeight() - 16;
+  const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+  const w = canvas.width * ratio;
+  const h = canvas.height * ratio;
+  pdf.addImage(imgData, "PNG", 8, 8, w, h);
+  return { blob: pdf.output("blob"), fileName };
+}
+
+async function downloadPdfReport() {
+  try {
+    const { blob, fileName } = await buildPdfBlobAndName();
+    if (!blob) { window.print(); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (e) {
+    window.print();
+  }
+}
+
+async function sharePdfReport() {
+  try {
+    const { blob, fileName } = await buildPdfBlobAndName();
+    if (!blob) { window.print(); return; }
+    const file = new File([blob], fileName, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: fileName,
+        text: "Scheda presenze Liccardo Costruzioni",
+        files: [file]
+      });
+    } else {
+      await downloadPdfReport();
+      alert("PDF scaricato. Puoi inoltrarlo dalla cartella Download / File del telefono.");
+    }
+  } catch (e) {
+    if (e && e.name !== "AbortError") {
+      await downloadPdfReport();
+    }
+  }
+}
+</script>
+</body>
+</html>
